@@ -4,8 +4,8 @@
 //! responses. These structs are used for serialization and deserialization
 //! of JSON data.
 
-use serde::{Deserialize, Serialize};
 use crate::kyb::CompanyInfo;
+use serde::{Deserialize, Serialize};
 
 /// Represents the request to create a new applicant.
 #[derive(Serialize, Debug, Default)]
@@ -62,7 +62,6 @@ pub struct Info {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub company_info: Option<CompanyInfo>,
 }
-
 
 /// Represents a Sumsub applicant.
 #[derive(Deserialize, Debug)]
