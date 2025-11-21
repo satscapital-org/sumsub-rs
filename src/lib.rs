@@ -6,9 +6,12 @@
 //! perform actions such as creating applicants, uploading documents, and
 //! getting verification results.
 
-/// The `client` module contains the main `Client` struct, which is used
+/// The `client` module contains the main `SumsubClient` struct, which is used
 /// to make requests to the Sumsub API.
 pub mod client;
+
+/// The `applicants` module contains the data structures for applicant management.
+pub mod applicants;
 
 /// The `error` module defines the custom error types used in this crate.
 pub mod error;

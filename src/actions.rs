@@ -2,8 +2,127 @@
 
 //! This module will contain the data structures for applicant actions.
 
+use crate::client::SumsubClient;
+use crate::error::SumsubError;
+use reqwest::Method;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+
+pub struct Actions<'a> {
+    client: &'a SumsubClient,
+}
+
+impl<'a> Actions<'a> {
+    pub fn new(client: &'a SumsubClient) -> Self {
+        Self { client }
+    }
+
+    /// Creates a new applicant action.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/create-applicant-action)
+    ///
+    /// # Arguments
+    ///
+    /// * `applicant_id` - The ID of the applicant to create the action for.
+    /// * `level_name` - The name of the verification level to assign to the action.
+    /// * `request` - The request to create an applicant action.
+    pub async fn create(
+        &self,
+        applicant_id: &str,
+        level_name: &str,
+        request: CreateApplicantActionRequest,
+    ) -> Result<ApplicantAction, SumsubError> {
+        let path = format!(
+            "/resources/applicantActions/-/forApplicant/{}?levelName={}",
+            applicant_id, level_name
+        );
+        let response = self
+            .client
+            .send_request(Method::POST, &path, Some(request))
+            .await?;
+        response.json().await.map_err(SumsubError::from)
+    }
+
+    /// Requests a check for an applicant action.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/request-action-check)
+    ///
+    /// # Arguments
+    ///
+    /// * `action_id` - The ID of the action to check.
+    pub async fn request_check(
+        &self,
+        action_id: &str,
+    ) -> Result<RequestActionCheckResponse, SumsubError> {
+        let path = format!(
+            "/resources/applicantActions/{}/review/status/pending",
+            action_id
+        );
+        let response = self
+            .client
+            .send_request(Method::POST, &path, None::<()>)
+            .await?;
+        response.json().await.map_err(SumsubError::from)
+    }
+
+    /// Gets a list of applicant actions.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/get-applicant-actions)
+    ///
+    /// # Arguments
+    ///
+    /// * `applicant_id` - The ID of the applicant to get the actions for.
+    pub async fn get_list(
+        &self,
+        applicant_id: &str,
+    ) -> Result<GetApplicantActionsResponse, SumsubError> {
+        let path = format!("/resources/applicantActions/-;applicantId={}", applicant_id);
+        let response = self
+            .client
+            .send_request(Method::GET, &path, None::<()>)
+            .await?;
+        let result: GetApplicantActionsResponse =
+            response.json().await.map_err(SumsubError::from)?;
+        Ok(result)
+    }
+
+    /// Gets information about a specific applicant action.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/get-action-information)
+    ///
+    /// # Arguments
+    ///
+    /// * `action_id` - The ID of the action to get information for.
+    pub async fn get_one(&self, action_id: &str) -> Result<ApplicantAction, SumsubError> {
+        let path = format!("/resources/applicantActions/{}/one", action_id);
+        let response = self
+            .client
+            .send_request(Method::GET, &path, None::<()>)
+            .await?;
+        response.json().await.map_err(SumsubError::from)
+    }
+
+    /// Adds a questionnaire to an applicant action.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/add-applicant-action-questionnaire)
+    ///
+    /// # Arguments
+    ///
+    /// * `action_id` - The ID of the action to add the questionnaire to.
+    /// * `questionnaire` - The questionnaire to add.
+    pub async fn add_questionnaire(
+        &self,
+        action_id: &str,
+        questionnaire: Questionnaire,
+    ) -> Result<Questionnaire, SumsubError> {
+        let path = format!("/resources/applicantActions/{}/questionnaires", action_id);
+        let response = self
+            .client
+            .send_request(Method::POST, &path, Some(questionnaire))
+            .await?;
+        response.json().await.map_err(SumsubError::from)
+    }
+}
 
 /// Represents the request to create a new applicant action.
 #[derive(Serialize, Debug, Default)]
@@ -110,7 +229,6 @@ pub struct DocSet {
     pub id_doc_set_type: String,
     pub types: Vec<String>,
 }
-
 
 /// Represents the review status of an applicant action.
 #[derive(Deserialize, Debug)]

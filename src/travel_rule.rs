@@ -1,4 +1,122 @@
+// src/travel_rule.rs
+
+use crate::client::SumsubClient;
+use crate::error::SumsubError;
+use crate::transactions::SubmitTransactionResponse;
+use reqwest::Method;
 use serde::{Deserialize, Serialize};
+
+pub struct TravelRule<'a> {
+    client: &'a SumsubClient,
+}
+
+impl<'a> TravelRule<'a> {
+    pub fn new(client: &'a SumsubClient) -> Self {
+        Self { client }
+    }
+
+    /// Initiates the SDK for a Travel Rule transaction.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/initiate-sdk-for-travel-rule-transaction)
+    ///
+    /// # Arguments
+    ///
+    /// * `request` - The request to initiate the SDK.
+    pub async fn initiate_sdk(
+        &self,
+        request: InitiateSdkRequest,
+    ) -> Result<InitiateSdkResponse, SumsubError> {
+        let path = "/resources/tr/sdk/init";
+        let response = self
+            .client
+            .send_request(Method::POST, &path, Some(request))
+            .await?;
+        response.json().await.map_err(SumsubError::from)
+    }
+
+    /// Patches a transaction with a chain transaction ID.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/patch-transaction-with-chain-txid)
+    ///
+    /// # Arguments
+    ///
+    /// * `txn_id` - The ID of the transaction to patch.
+    /// * `request` - The request to patch the transaction.
+    pub async fn patch_transaction_with_chain_id(
+        &self,
+        txn_id: &str,
+        request: PatchTransactionRequest,
+    ) -> Result<SubmitTransactionResponse, SumsubError> {
+        let path = format!("/resources/kyt/txns/{}/data/info", txn_id);
+        let response = self
+            .client
+            .send_request(Method::PATCH, &path, Some(request))
+            .await?;
+        response.json().await.map_err(SumsubError::from)
+    }
+
+    /// Confirms or rejects ownership of a transaction.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/confirm-or-reject-transaction-ownership)
+    ///
+    /// # Arguments
+    ///
+    /// * `txn_id` - The ID of the transaction.
+    /// * `status` - The ownership status to set.
+    pub async fn confirm_or_reject_ownership(
+        &self,
+        txn_id: &str,
+        status: OwnershipStatus,
+    ) -> Result<SubmitTransactionResponse, SumsubError> {
+        let path = format!(
+            "/resources/kyt/txns/{}/ownership/{}",
+            txn_id,
+            status.to_string()
+        );
+        let response = self
+            .client
+            .send_request(Method::POST, &path, None::<()>)
+            .await?;
+        response.json().await.map_err(SumsubError::from)
+    }
+
+    /// Confirms wallet ownership.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/confirm-wallet-ownership)
+    ///
+    /// # Arguments
+    ///
+    /// * `txn_id` - The ID of the transaction.
+    /// * `request` - The request to confirm wallet ownership.
+    pub async fn confirm_wallet_ownership(
+        &self,
+        txn_id: &str,
+        request: ConfirmWalletOwnershipRequest,
+    ) -> Result<SubmitTransactionResponse, SumsubError> {
+        let path = format!("/resources/kyt/txns/{}/travelRuleOwnership", txn_id);
+        let response = self
+            .client
+            .send_request(Method::POST, &path, Some(request))
+            .await?;
+        response.json().await.map_err(SumsubError::from)
+    }
+
+    /// Imports wallet addresses in bulk.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/import-wallet-addresses)
+    ///
+    /// # Arguments
+    ///
+    /// * `requests` - A vector of wallet addresses to import.
+    pub async fn import_wallet_addresses(
+        &self,
+        requests: Vec<ImportWalletAddressesRequest>,
+    ) -> Result<ImportWalletAddressesResponse, SumsubError> {
+        let path = "/resources/kyt/txns/-/importAddress";
+        let response = self.client.send_request_ndjson(path, requests).await?;
+        response.json().await.map_err(SumsubError::from)
+    }
+}
 
 #[derive(Serialize, Deserialize, Debug)]
 #[serde(rename_all = "camelCase")]
