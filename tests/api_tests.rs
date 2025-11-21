@@ -1,3 +1,4 @@
+use dotenv;
 use std::env;
 use sumsub_api::client::SumsubClient;
 use sumsub_api::models::{CreateApplicantRequest, FixedInfo};
@@ -6,6 +7,7 @@ use uuid::Uuid;
 // Helper function to initialize the client from environment variables.
 // To run these tests, set SUMSUB_APP_TOKEN and SUMSUB_SECRET_KEY.
 fn setup_client() -> SumsubClient {
+    dotenv::dotenv().ok();
     let app_token =
         env::var("SUMSUB_APP_TOKEN").expect("SUMSUB_APP_TOKEN must be set to run tests");
     let secret_key =
@@ -29,7 +31,7 @@ async fn test_create_and_get_applicant() {
         ..Default::default()
     };
 
-    let level_name = "basic-kyc-level"; // Use a valid level name from your Sumsub dashboard
+    let level_name = "id-and-liveness"; // Use a valid level name from your Sumsub dashboard
 
     let create_result = client.applicants().create(request, level_name).await;
     assert!(

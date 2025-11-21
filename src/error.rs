@@ -14,4 +14,12 @@ pub enum SumsubError {
     /// An error occurred during JSON serialization or deserialization.
     #[error("Serde JSON error: {0}")]
     Serde(#[from] serde_json::Error),
+
+    /// An error returned by the Sumsub API.
+    #[error("API error: {code} - {description}")]
+    ApiError {
+        code: u16,
+        description: String,
+        correlation_id: Option<String>,
+    },
 }

@@ -142,7 +142,13 @@ impl SumsubClient {
             None
         };
 
-        let signature = sign_request(&self.secret_key, ts, method.as_str(), path, body_str.as_ref());
+        let signature = sign_request(
+            &self.secret_key,
+            ts,
+            method.as_str(),
+            path,
+            body_str.as_ref(),
+        );
 
         let url = format!("{BASE_URL}{path}");
         let mut request_builder = self.http_client.request(method, &url);
@@ -158,7 +164,36 @@ impl SumsubClient {
                 .body(body);
         }
 
-        request_builder.send().await.map_err(SumsubError::from)
+        let response = request_builder.send().await.map_err(SumsubError::from)?;
+
+        if !response.status().is_success() {
+            let status_code = response.status().as_u16();
+            let text = response.text().await.map_err(SumsubError::from)?;
+
+            #[derive(serde::Deserialize)]
+            struct SumsubErrorResponse {
+                code: u16,
+                description: String,
+                #[serde(rename = "correlationId")]
+                correlation_id: Option<String>,
+            }
+
+            if let Ok(api_error) = serde_json::from_str::<SumsubErrorResponse>(&text) {
+                return Err(SumsubError::ApiError {
+                    code: api_error.code,
+                    description: api_error.description,
+                    correlation_id: api_error.correlation_id,
+                });
+            }
+
+            return Err(SumsubError::ApiError {
+                code: status_code,
+                description: text,
+                correlation_id: None,
+            });
+        }
+
+        Ok(response)
     }
 
     /// Sends a request with NDJSON body.
@@ -191,6 +226,35 @@ impl SumsubClient {
             .header("Content-Type", "application/x-ndjson")
             .body(body);
 
-        request_builder.send().await.map_err(SumsubError::from)
+        let response = request_builder.send().await.map_err(SumsubError::from)?;
+
+        if !response.status().is_success() {
+            let status_code = response.status().as_u16();
+            let text = response.text().await.map_err(SumsubError::from)?;
+
+            #[derive(serde::Deserialize)]
+            struct SumsubErrorResponse {
+                code: u16,
+                description: String,
+                #[serde(rename = "correlationId")]
+                correlation_id: Option<String>,
+            }
+
+            if let Ok(api_error) = serde_json::from_str::<SumsubErrorResponse>(&text) {
+                return Err(SumsubError::ApiError {
+                    code: api_error.code,
+                    description: api_error.description,
+                    correlation_id: api_error.correlation_id,
+                });
+            }
+
+            return Err(SumsubError::ApiError {
+                code: status_code,
+                description: text,
+                correlation_id: None,
+            });
+        }
+
+        Ok(response)
     }
 }
