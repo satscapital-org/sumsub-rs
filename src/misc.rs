@@ -12,13 +12,18 @@ pub struct Misc<'a> {
 }
 
 impl<'a> Misc<'a> {
-    pub fn new(client: &'a SumsubClient) -> Self {
+    #[must_use]
+    pub const fn new(client: &'a SumsubClient) -> Self {
         Self { client }
     }
 
     /// Gets audit trail events.
     ///
     /// [Sumsub API reference](https://docs.sumsub.com/reference/audit-trail-events)
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn get_audit_trail_events(&self) -> Result<Vec<AuditTrailEvent>, SumsubError> {
         let path = "/resources/auditTrailEvents/";
         let response = self
@@ -31,6 +36,10 @@ impl<'a> Misc<'a> {
     /// Gets the API health status.
     ///
     /// [Sumsub API reference](https://docs.sumsub.com/reference/review-api-health)
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn get_api_health_status(&self) -> Result<ApiHealthStatus, SumsubError> {
         let path = "/resources/status/api";
         let response = self

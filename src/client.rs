@@ -36,7 +36,7 @@ fn sign_request(
     ts: u64,
     method: &str,
     path: &str,
-    body: &Option<String>,
+    body: Option<&String>,
 ) -> String {
     let mut mac =
         HmacSha256::new_from_slice(secret_key.as_bytes()).expect("HMAC can take key of any size");
@@ -75,6 +75,7 @@ impl SumsubClient {
     ///
     /// let client = SumsubClient::new("YOUR_APP_TOKEN".to_string(), "YOUR_SECRET_KEY".to_string());
     /// ```
+    #[must_use]
     pub fn new(app_token: String, secret_key: String) -> Self {
         Self {
             app_token,
@@ -84,32 +85,38 @@ impl SumsubClient {
     }
 
     /// Access the applicant-related methods.
-    pub fn applicants(&self) -> crate::applicants::Applicants<'_> {
+    #[must_use]
+    pub const fn applicants(&self) -> crate::applicants::Applicants<'_> {
         crate::applicants::Applicants::new(self)
     }
 
     /// Access the action-related methods.
-    pub fn actions(&self) -> crate::actions::Actions<'_> {
+    #[must_use]
+    pub const fn actions(&self) -> crate::actions::Actions<'_> {
         crate::actions::Actions::new(self)
     }
 
     /// Access the KYB-related methods.
-    pub fn kyb(&self) -> crate::kyb::Kyb<'_> {
+    #[must_use]
+    pub const fn kyb(&self) -> crate::kyb::Kyb<'_> {
         crate::kyb::Kyb::new(self)
     }
 
     /// Access the transaction-related methods.
-    pub fn transactions(&self) -> crate::transactions::Transactions<'_> {
+    #[must_use]
+    pub const fn transactions(&self) -> crate::transactions::Transactions<'_> {
         crate::transactions::Transactions::new(self)
     }
 
     /// Access the Travel Rule-related methods.
-    pub fn travel_rule(&self) -> crate::travel_rule::TravelRule<'_> {
+    #[must_use]
+    pub const fn travel_rule(&self) -> crate::travel_rule::TravelRule<'_> {
         crate::travel_rule::TravelRule::new(self)
     }
 
     /// Access the miscellaneous methods.
-    pub fn misc(&self) -> crate::misc::Misc<'_> {
+    #[must_use]
+    pub const fn misc(&self) -> crate::misc::Misc<'_> {
         crate::misc::Misc::new(self)
     }
 
@@ -135,9 +142,9 @@ impl SumsubClient {
             None
         };
 
-        let signature = sign_request(&self.secret_key, ts, method.as_str(), path, &body_str);
+        let signature = sign_request(&self.secret_key, ts, method.as_str(), path, body_str.as_ref());
 
-        let url = format!("{}{}", BASE_URL, path);
+        let url = format!("{BASE_URL}{path}");
         let mut request_builder = self.http_client.request(method, &url);
 
         request_builder = request_builder
@@ -172,9 +179,9 @@ impl SumsubClient {
             .unwrap()
             .as_secs();
 
-        let signature = sign_request(&self.secret_key, ts, "POST", path, &Some(body.clone()));
+        let signature = sign_request(&self.secret_key, ts, "POST", path, Some(&body));
 
-        let url = format!("{}{}", BASE_URL, path);
+        let url = format!("{BASE_URL}{path}");
         let mut request_builder = self.http_client.request(Method::POST, &url);
 
         request_builder = request_builder

@@ -8,7 +8,8 @@ pub struct Applicants<'a> {
 }
 
 impl<'a> Applicants<'a> {
-    pub fn new(client: &'a SumsubClient) -> Self {
+    #[must_use]
+    pub const fn new(client: &'a SumsubClient) -> Self {
         Self { client }
     }
 
@@ -20,12 +21,16 @@ impl<'a> Applicants<'a> {
     ///
     /// * `request` - The request to create an applicant.
     /// * `level_name` - The name of the verification level to assign to the applicant.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn create(
         &self,
         request: CreateApplicantRequest,
         level_name: &str,
     ) -> Result<Applicant, SumsubError> {
-        let path = format!("/resources/applicants?levelName={}", level_name);
+        let path = format!("/resources/applicants?levelName={level_name}");
         let response = self
             .client
             .send_request(Method::POST, &path, Some(request))
@@ -40,8 +45,12 @@ impl<'a> Applicants<'a> {
     /// # Arguments
     ///
     /// * `applicant_id` - The ID of the applicant to get.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn get_data(&self, applicant_id: &str) -> Result<Applicant, SumsubError> {
-        let path = format!("/resources/applicants/{}/one", applicant_id);
+        let path = format!("/resources/applicants/{applicant_id}/one");
         let response = self
             .client
             .send_request(Method::GET, &path, None::<()>)

@@ -8,12 +8,18 @@ use reqwest::Method;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+#[derive(serde::Deserialize)]
+struct TransactionList {
+    list: Vec<SubmitTransactionResponse>,
+}
+
 pub struct Transactions<'a> {
     client: &'a SumsubClient,
 }
 
 impl<'a> Transactions<'a> {
-    pub fn new(client: &'a SumsubClient) -> Self {
+    #[must_use]
+    pub const fn new(client: &'a SumsubClient) -> Self {
         Self { client }
     }
 
@@ -25,12 +31,16 @@ impl<'a> Transactions<'a> {
     ///
     /// * `applicant_id` - The ID of the applicant to submit the transaction for.
     /// * `request` - The transaction to submit.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn submit(
         &self,
         applicant_id: &str,
         request: SubmitTransactionRequest,
     ) -> Result<SubmitTransactionResponse, SumsubError> {
-        let path = format!("/resources/applicants/{}/kyt/txns/-/data", applicant_id);
+        let path = format!("/resources/applicants/{applicant_id}/kyt/txns/-/data");
         let response = self
             .client
             .send_request(Method::POST, &path, Some(request))
@@ -45,6 +55,10 @@ impl<'a> Transactions<'a> {
     /// # Arguments
     ///
     /// * `request` - The transaction to submit.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn submit_for_non_existing_applicant(
         &self,
         request: SubmitTransactionRequest,
@@ -52,7 +66,7 @@ impl<'a> Transactions<'a> {
         let path = "/resources/applicants/-/kyt/txns/-/data";
         let response = self
             .client
-            .send_request(Method::POST, &path, Some(request))
+            .send_request(Method::POST, path, Some(request))
             .await?;
         response.json().await.map_err(SumsubError::from)
     }
@@ -64,8 +78,12 @@ impl<'a> Transactions<'a> {
     /// # Arguments
     ///
     /// * `txn_id` - The ID of the transaction to delete.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn delete(&self, txn_id: &str) -> Result<DeleteTransactionResponse, SumsubError> {
-        let path = format!("/resources/kyt/txns/{}", txn_id);
+        let path = format!("/resources/kyt/txns/{txn_id}");
         let response = self
             .client
             .send_request(Method::DELETE, &path, None::<()>)
@@ -80,6 +98,10 @@ impl<'a> Transactions<'a> {
     /// # Arguments
     ///
     /// * `requests` - A vector of transactions to import.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn bulk_import(
         &self,
         requests: Vec<BulkTransactionImportRequest>,
@@ -115,8 +137,12 @@ impl<'a> Transactions<'a> {
     /// # Arguments
     ///
     /// * `txn_id` - The ID of the transaction to get.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn get_data(&self, txn_id: &str) -> Result<SubmitTransactionResponse, SumsubError> {
-        let path = format!("/resources/kyt/txns/{}", txn_id);
+        let path = format!("/resources/kyt/txns/{txn_id}");
         let response = self
             .client
             .send_request(Method::GET, &path, None::<()>)
@@ -131,20 +157,20 @@ impl<'a> Transactions<'a> {
     /// # Arguments
     ///
     /// * `applicant_id` - The ID of the applicant.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn get_all_for_applicant(
         &self,
         applicant_id: &str,
     ) -> Result<Vec<SubmitTransactionResponse>, SumsubError> {
-        let path = format!("/resources/kyt/txns?applicantId={}", applicant_id);
+        let path = format!("/resources/kyt/txns?applicantId={applicant_id}");
         let response = self
             .client
             .send_request(Method::GET, &path, None::<()>)
             .await?;
 
-        #[derive(serde::Deserialize)]
-        struct TransactionList {
-            list: Vec<SubmitTransactionResponse>,
-        }
         let list: TransactionList = response.json().await.map_err(SumsubError::from)?;
         Ok(list.list)
     }
@@ -157,12 +183,16 @@ impl<'a> Transactions<'a> {
     ///
     /// * `txn_id` - The ID of the transaction.
     /// * `request` - The request to set the block status.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn set_block(
         &self,
         txn_id: &str,
         request: SetTransactionBlockRequest,
     ) -> Result<SubmitTransactionResponse, SumsubError> {
-        let path = format!("/resources/kyt/txns/{}/block", txn_id);
+        let path = format!("/resources/kyt/txns/{txn_id}/block");
         let response = self
             .client
             .send_request(Method::POST, &path, Some(request))

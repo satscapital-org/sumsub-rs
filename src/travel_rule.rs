@@ -11,7 +11,8 @@ pub struct TravelRule<'a> {
 }
 
 impl<'a> TravelRule<'a> {
-    pub fn new(client: &'a SumsubClient) -> Self {
+    #[must_use]
+    pub const fn new(client: &'a SumsubClient) -> Self {
         Self { client }
     }
 
@@ -22,6 +23,10 @@ impl<'a> TravelRule<'a> {
     /// # Arguments
     ///
     /// * `request` - The request to initiate the SDK.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn initiate_sdk(
         &self,
         request: InitiateSdkRequest,
@@ -29,7 +34,7 @@ impl<'a> TravelRule<'a> {
         let path = "/resources/tr/sdk/init";
         let response = self
             .client
-            .send_request(Method::POST, &path, Some(request))
+            .send_request(Method::POST, path, Some(request))
             .await?;
         response.json().await.map_err(SumsubError::from)
     }
@@ -42,12 +47,16 @@ impl<'a> TravelRule<'a> {
     ///
     /// * `txn_id` - The ID of the transaction to patch.
     /// * `request` - The request to patch the transaction.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn patch_transaction_with_chain_id(
         &self,
         txn_id: &str,
         request: PatchTransactionRequest,
     ) -> Result<SubmitTransactionResponse, SumsubError> {
-        let path = format!("/resources/kyt/txns/{}/data/info", txn_id);
+        let path = format!("/resources/kyt/txns/{txn_id}/data/info");
         let response = self
             .client
             .send_request(Method::PATCH, &path, Some(request))
@@ -63,16 +72,16 @@ impl<'a> TravelRule<'a> {
     ///
     /// * `txn_id` - The ID of the transaction.
     /// * `status` - The ownership status to set.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn confirm_or_reject_ownership(
         &self,
         txn_id: &str,
         status: OwnershipStatus,
     ) -> Result<SubmitTransactionResponse, SumsubError> {
-        let path = format!(
-            "/resources/kyt/txns/{}/ownership/{}",
-            txn_id,
-            status.to_string()
-        );
+        let path = format!("/resources/kyt/txns/{txn_id}/ownership/{status}");
         let response = self
             .client
             .send_request(Method::POST, &path, None::<()>)
@@ -88,12 +97,16 @@ impl<'a> TravelRule<'a> {
     ///
     /// * `txn_id` - The ID of the transaction.
     /// * `request` - The request to confirm wallet ownership.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn confirm_wallet_ownership(
         &self,
         txn_id: &str,
         request: ConfirmWalletOwnershipRequest,
     ) -> Result<SubmitTransactionResponse, SumsubError> {
-        let path = format!("/resources/kyt/txns/{}/travelRuleOwnership", txn_id);
+        let path = format!("/resources/kyt/txns/{txn_id}/travelRuleOwnership");
         let response = self
             .client
             .send_request(Method::POST, &path, Some(request))
@@ -108,6 +121,10 @@ impl<'a> TravelRule<'a> {
     /// # Arguments
     ///
     /// * `requests` - A vector of wallet addresses to import.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn import_wallet_addresses(
         &self,
         requests: Vec<ImportWalletAddressesRequest>,
@@ -144,11 +161,11 @@ pub enum OwnershipStatus {
     Rejected,
 }
 
-impl ToString for OwnershipStatus {
-    fn to_string(&self) -> String {
+impl std::fmt::Display for OwnershipStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            OwnershipStatus::Confirmed => "confirmed".to_string(),
-            OwnershipStatus::Rejected => "rejected".to_string(),
+            Self::Confirmed => write!(f, "confirmed"),
+            Self::Rejected => write!(f, "rejected"),
         }
     }
 }

@@ -2,12 +2,12 @@
 
 //! A Rust crate for interacting with the Sumsub API.
 //!
-//! This crate provides a client for the Sumsub API, allowing you to
-//! perform actions such as creating applicants, uploading documents, and
-//! getting verification results.
+//! This crate provides a client for the Sumsub API.
+//! Supports creating applicants, uploading documents, and getting verification results.
 
-/// The `client` module contains the main `SumsubClient` struct, which is used
-/// to make requests to the Sumsub API.
+/// The `client` module contains the main `SumsubClient` struct.
+///
+/// Used to make requests to the Sumsub API.
 pub mod client;
 
 /// The `applicants` module contains the data structures for applicant management.
@@ -16,8 +16,9 @@ pub mod applicants;
 /// The `error` module defines the custom error types used in this crate.
 pub mod error;
 
-/// The `models` module contains the data structures used for API requests
-/// and responses.
+/// The `models` module contains the data structures.
+///
+/// Used for API requests and responses.
 pub mod models;
 
 /// The `actions` module contains the data structures for applicant actions.

@@ -13,7 +13,8 @@ pub struct Actions<'a> {
 }
 
 impl<'a> Actions<'a> {
-    pub fn new(client: &'a SumsubClient) -> Self {
+    #[must_use]
+    pub const fn new(client: &'a SumsubClient) -> Self {
         Self { client }
     }
 
@@ -26,16 +27,17 @@ impl<'a> Actions<'a> {
     /// * `applicant_id` - The ID of the applicant to create the action for.
     /// * `level_name` - The name of the verification level to assign to the action.
     /// * `request` - The request to create an applicant action.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn create(
         &self,
         applicant_id: &str,
         level_name: &str,
         request: CreateApplicantActionRequest,
     ) -> Result<ApplicantAction, SumsubError> {
-        let path = format!(
-            "/resources/applicantActions/-/forApplicant/{}?levelName={}",
-            applicant_id, level_name
-        );
+        let path = format!("/resources/applicantActions/-/forApplicant/{applicant_id}?levelName={level_name}");
         let response = self
             .client
             .send_request(Method::POST, &path, Some(request))
@@ -50,14 +52,15 @@ impl<'a> Actions<'a> {
     /// # Arguments
     ///
     /// * `action_id` - The ID of the action to check.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn request_check(
         &self,
         action_id: &str,
     ) -> Result<RequestActionCheckResponse, SumsubError> {
-        let path = format!(
-            "/resources/applicantActions/{}/review/status/pending",
-            action_id
-        );
+        let path = format!("/resources/applicantActions/{action_id}/review/status/pending");
         let response = self
             .client
             .send_request(Method::POST, &path, None::<()>)
@@ -72,11 +75,15 @@ impl<'a> Actions<'a> {
     /// # Arguments
     ///
     /// * `applicant_id` - The ID of the applicant to get the actions for.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn get_list(
         &self,
         applicant_id: &str,
     ) -> Result<GetApplicantActionsResponse, SumsubError> {
-        let path = format!("/resources/applicantActions/-;applicantId={}", applicant_id);
+        let path = format!("/resources/applicantActions/-;applicantId={applicant_id}");
         let response = self
             .client
             .send_request(Method::GET, &path, None::<()>)
@@ -93,8 +100,12 @@ impl<'a> Actions<'a> {
     /// # Arguments
     ///
     /// * `action_id` - The ID of the action to get information for.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn get_one(&self, action_id: &str) -> Result<ApplicantAction, SumsubError> {
-        let path = format!("/resources/applicantActions/{}/one", action_id);
+        let path = format!("/resources/applicantActions/{action_id}/one");
         let response = self
             .client
             .send_request(Method::GET, &path, None::<()>)
@@ -110,12 +121,16 @@ impl<'a> Actions<'a> {
     ///
     /// * `action_id` - The ID of the action to add the questionnaire to.
     /// * `questionnaire` - The questionnaire to add.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
     pub async fn add_questionnaire(
         &self,
         action_id: &str,
         questionnaire: Questionnaire,
     ) -> Result<Questionnaire, SumsubError> {
-        let path = format!("/resources/applicantActions/{}/questionnaires", action_id);
+        let path = format!("/resources/applicantActions/{action_id}/questionnaires");
         let response = self
             .client
             .send_request(Method::POST, &path, Some(questionnaire))
