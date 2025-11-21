@@ -44,10 +44,7 @@ async fn test_create_applicant_success() {
         info: None,
     };
 
-    let result = client
-        .applicants()
-        .create(request, "basic-kyc")
-        .await;
+    let result = client.applicants().create(request, "basic-kyc").await;
     assert!(result.is_ok());
     let applicant = result.unwrap();
     assert_eq!(applicant.id, "app123");
@@ -89,10 +86,7 @@ async fn test_create_applicant_with_error() {
         info: None,
     };
 
-    let result = client
-        .applicants()
-        .create(request, "invalid-level")
-        .await;
+    let result = client.applicants().create(request, "invalid-level").await;
     assert!(result.is_err());
 
     // Verify it's an ApiError

@@ -37,7 +37,9 @@ impl<'a> Actions<'a> {
         level_name: &str,
         request: CreateApplicantActionRequest,
     ) -> Result<ApplicantAction, SumsubError> {
-        let path = format!("/resources/applicantActions/-/forApplicant/{applicant_id}?levelName={level_name}");
+        let path = format!(
+            "/resources/applicantActions/-/forApplicant/{applicant_id}?levelName={level_name}"
+        );
         let response = self
             .client
             .send_request(Method::POST, &path, Some(request))

@@ -35,7 +35,8 @@ impl<'a> Kyb<'a> {
         applicant_id: &str,
         request: LinkBeneficiaryRequest,
     ) -> Result<(), SumsubError> {
-        let path = format!("/resources/applicants/{applicant_id}/fixedInfo/companyInfo/beneficiaries");
+        let path =
+            format!("/resources/applicants/{applicant_id}/fixedInfo/companyInfo/beneficiaries");
         self.client
             .send_request(Method::POST, &path, Some(request))
             .await?;
