@@ -12,14 +12,28 @@ async fn test_get_audit_trail_events_success() {
         .with_body(
             r#"[
             {
-                "eventId": "evt123",
-                "eventType": "applicant_created"
+                "ts": "2024-01-01T00:00:00Z",
+                "clientId": "client123",
+                "activity": "applicant_created",
+                "subjectName": "test",
+                "ip": "127.0.0.1",
+                "correlationId": "corr123"
             }
         ]"#,
         )
         .create();
 
-    // Test would verify audit trail events retrieval
+    let client = SumsubClient::new_with_base_url(
+        "test_token".to_string(),
+        "test_secret".to_string(),
+        server.url(),
+    );
+
+    let result = client.misc().get_audit_trail_events().await;
+    assert!(result.is_ok());
+    let events = result.unwrap();
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].activity, "applicant_created");
 }
 
 #[tokio::test]
@@ -56,7 +70,20 @@ async fn test_get_audit_trail_events_with_error() {
         )
         .create();
 
-    // Test would verify error handling
+    let client = SumsubClient::new_with_base_url(
+        "test_token".to_string(),
+        "test_secret".to_string(),
+        server.url(),
+    );
+
+    let result = client.misc().get_audit_trail_events().await;
+    assert!(result.is_err());
+
+    let err = result.unwrap_err();
+    assert!(matches!(
+        err,
+        sumsub_api::error::SumsubError::ApiError { .. }
+    ));
 }
 
 #[test]

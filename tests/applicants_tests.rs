@@ -134,6 +134,39 @@ async fn test_get_applicant_data_success() {
     assert_eq!(applicant.review.review_status, "completed");
 }
 
+#[tokio::test]
+async fn test_get_applicant_data_with_error() {
+    let mut server = Server::new_async().await;
+
+    let _mock = server
+        .mock("GET", "/resources/applicants/app123/one")
+        .with_status(500)
+        .with_header("content-type", "application/json")
+        .with_body(
+            r#"{
+            "code": 500,
+            "description": "Internal server error",
+            "correlationId": "test123"
+        }"#,
+        )
+        .create();
+
+    let client = SumsubClient::new_with_base_url(
+        "test_token".to_string(),
+        "test_secret".to_string(),
+        server.url(),
+    );
+
+    let result = client.applicants().get_data("app123").await;
+    assert!(result.is_err());
+
+    let err = result.unwrap_err();
+    assert!(matches!(
+        err,
+        sumsub_api::error::SumsubError::ApiError { .. }
+    ));
+}
+
 #[test]
 fn test_applicants_constructor() {
     let client = SumsubClient::new("token".to_string(), "secret".to_string());

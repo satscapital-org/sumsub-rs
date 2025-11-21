@@ -1,8 +1,13 @@
 use dotenv;
 use std::env;
+use std::sync::Mutex;
 use sumsub_api::client::SumsubClient;
 use sumsub_api::models::{CreateApplicantRequest, FixedInfo};
 use uuid::Uuid;
+
+// Static mutex to serialize access to environment variables in tests
+// This prevents race conditions when multiple tests run in parallel
+static ENV_LOCK: Mutex<()> = Mutex::new(());
 
 // Helper function to initialize the client from environment variables.
 // To run these tests, set SUMSUB_APP_TOKEN and SUMSUB_SECRET_KEY.
@@ -13,6 +18,37 @@ fn setup_client() -> SumsubClient {
     let secret_key =
         env::var("SUMSUB_SECRET_KEY").expect("SUMSUB_SECRET_KEY must be set to run tests");
     SumsubClient::new(app_token, secret_key)
+}
+
+#[test]
+fn test_setup_client() {
+    // Serialize access to environment variables to prevent race conditions
+    // when tests run in parallel
+    let _guard = ENV_LOCK.lock().unwrap();
+
+    // Save original values if they exist
+    let original_token = env::var("SUMSUB_APP_TOKEN").ok();
+    let original_secret = env::var("SUMSUB_SECRET_KEY").ok();
+
+    // Set environment variables for this test
+    env::set_var("SUMSUB_APP_TOKEN", "test_token");
+    env::set_var("SUMSUB_SECRET_KEY", "test_secret");
+
+    // Call setup_client to cover those lines (9-15)
+    let client = setup_client();
+
+    // Verify client was created by using an accessor method
+    let _applicants = client.applicants();
+
+    // Restore original values or remove if they didn't exist
+    match original_token {
+        Some(val) => env::set_var("SUMSUB_APP_TOKEN", val),
+        None => env::remove_var("SUMSUB_APP_TOKEN"),
+    }
+    match original_secret {
+        Some(val) => env::set_var("SUMSUB_SECRET_KEY", val),
+        None => env::remove_var("SUMSUB_SECRET_KEY"),
+    }
 }
 
 #[tokio::test]
