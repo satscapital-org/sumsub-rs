@@ -18,3 +18,5 @@ hex = "0.4"
 [dev-dependencies]
 uuid = { version = "1.4", features = ["v4"] }
 dotenv = "0.15"
+mockito = "1.2"
+tokio-test = "0.4"
