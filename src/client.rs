@@ -15,6 +15,15 @@ type HmacSha256 = Hmac<Sha256>;
 
 const BASE_URL: &str = "https://api.sumsub.com";
 
+/// Internal struct for deserializing Sumsub API error responses
+#[derive(serde::Deserialize)]
+struct SumsubErrorResponse {
+    code: u16,
+    description: String,
+    #[serde(rename = "correlationId")]
+    correlation_id: Option<String>,
+}
+
 /// Signs a request to the Sumsub API.
 ///
 /// This is a private function that generates the `X-App-Access-Sig` header
@@ -190,14 +199,6 @@ impl SumsubClient {
             let status_code = response.status().as_u16();
             let text = response.text().await.map_err(SumsubError::from)?;
 
-            #[derive(serde::Deserialize)]
-            struct SumsubErrorResponse {
-                code: u16,
-                description: String,
-                #[serde(rename = "correlationId")]
-                correlation_id: Option<String>,
-            }
-
             if let Ok(api_error) = serde_json::from_str::<SumsubErrorResponse>(&text) {
                 return Err(SumsubError::ApiError {
                     code: api_error.code,
@@ -251,14 +252,6 @@ impl SumsubClient {
         if !response.status().is_success() {
             let status_code = response.status().as_u16();
             let text = response.text().await.map_err(SumsubError::from)?;
-
-            #[derive(serde::Deserialize)]
-            struct SumsubErrorResponse {
-                code: u16,
-                description: String,
-                #[serde(rename = "correlationId")]
-                correlation_id: Option<String>,
-            }
 
             if let Ok(api_error) = serde_json::from_str::<SumsubErrorResponse>(&text) {
                 return Err(SumsubError::ApiError {
