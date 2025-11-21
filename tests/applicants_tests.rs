@@ -1,5 +1,6 @@
 use mockito::Server;
 use sumsub_api::client::SumsubClient;
+use sumsub_api::models::CreateApplicantRequest;
 
 #[tokio::test]
 async fn test_create_applicant_success() {
@@ -28,7 +29,29 @@ async fn test_create_applicant_success() {
         )
         .create();
 
-    // Note: Would need to configure client to use mock server URL
+    let client = SumsubClient::new_with_base_url(
+        "test_token".to_string(),
+        "test_secret".to_string(),
+        server.url(),
+    );
+
+    let request = CreateApplicantRequest {
+        external_user_id: "ext123".to_string(),
+        email: Some("test@example.com".to_string()),
+        phone: None,
+        fixed_info: None,
+        applicant_type: Some("individual".to_string()),
+        info: None,
+    };
+
+    let result = client
+        .applicants()
+        .create(request, "basic-kyc")
+        .await;
+    assert!(result.is_ok());
+    let applicant = result.unwrap();
+    assert_eq!(applicant.id, "app123");
+    assert_eq!(applicant.external_user_id, "ext123");
 }
 
 #[tokio::test]
@@ -51,7 +74,33 @@ async fn test_create_applicant_with_error() {
         )
         .create();
 
-    // Test would verify ApiError is returned
+    let client = SumsubClient::new_with_base_url(
+        "test_token".to_string(),
+        "test_secret".to_string(),
+        server.url(),
+    );
+
+    let request = CreateApplicantRequest {
+        external_user_id: "ext123".to_string(),
+        email: None,
+        phone: None,
+        fixed_info: None,
+        applicant_type: None,
+        info: None,
+    };
+
+    let result = client
+        .applicants()
+        .create(request, "invalid-level")
+        .await;
+    assert!(result.is_err());
+
+    // Verify it's an ApiError
+    let err = result.unwrap_err();
+    assert!(matches!(
+        err,
+        sumsub_api::error::SumsubError::ApiError { .. }
+    ));
 }
 
 #[tokio::test]
@@ -77,7 +126,18 @@ async fn test_get_applicant_data_success() {
         )
         .create();
 
-    // Test would verify successful retrieval
+    let client = SumsubClient::new_with_base_url(
+        "test_token".to_string(),
+        "test_secret".to_string(),
+        server.url(),
+    );
+
+    let result = client.applicants().get_data("app123").await;
+    assert!(result.is_ok());
+    let applicant = result.unwrap();
+    assert_eq!(applicant.id, "app123");
+    assert_eq!(applicant.external_user_id, "ext123");
+    assert_eq!(applicant.review.review_status, "completed");
 }
 
 #[test]

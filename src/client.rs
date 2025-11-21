@@ -57,6 +57,7 @@ fn sign_request(
 pub struct SumsubClient {
     app_token: String,
     secret_key: String,
+    base_url: String,
     http_client: reqwest::Client,
 }
 
@@ -80,6 +81,25 @@ impl SumsubClient {
         Self {
             app_token,
             secret_key,
+            base_url: BASE_URL.to_string(),
+            http_client: reqwest::Client::new(),
+        }
+    }
+
+    /// Creates a new `SumsubClient` with a custom base URL (for testing).
+    ///
+    /// # Arguments
+    ///
+    /// * `app_token` - The app token for your Sumsub application.
+    /// * `secret_key` - The secret key for your Sumsub application.
+    /// * `base_url` - The base URL for the API (e.g., mock server URL for testing).
+    #[doc(hidden)]
+    #[must_use]
+    pub fn new_with_base_url(app_token: String, secret_key: String, base_url: String) -> Self {
+        Self {
+            app_token,
+            secret_key,
+            base_url,
             http_client: reqwest::Client::new(),
         }
     }
@@ -150,7 +170,7 @@ impl SumsubClient {
             body_str.as_ref(),
         );
 
-        let url = format!("{BASE_URL}{path}");
+        let url = format!("{}{}", self.base_url, path);
         let mut request_builder = self.http_client.request(method, &url);
 
         request_builder = request_builder
@@ -216,7 +236,7 @@ impl SumsubClient {
 
         let signature = sign_request(&self.secret_key, ts, "POST", path, Some(&body));
 
-        let url = format!("{BASE_URL}{path}");
+        let url = format!("{}{}", self.base_url, path);
         let mut request_builder = self.http_client.request(Method::POST, &url);
 
         request_builder = request_builder
