@@ -7,10 +7,6 @@ use thiserror::Error;
 /// The error type for the Sumsub API client.
 #[derive(Error, Debug)]
 pub enum SumsubError {
-    /// An error returned by the Sumsub API.
-    #[error("API error (status: {status}): {message}")]
-    ApiError { status: u16, message: String },
-
     /// An error occurred while making a request with `reqwest`.
     #[error("Reqwest error: {0}")]
     Reqwest(#[from] reqwest::Error),
@@ -19,7 +15,11 @@ pub enum SumsubError {
     #[error("Serde JSON error: {0}")]
     Serde(#[from] serde_json::Error),
 
-    /// An error occurred while parsing a MIME type.
-    #[error("MIME type error: {0}")]
-    MimeError(String),
+    /// An error returned by the Sumsub API.
+    #[error("API error: {code} - {description}")]
+    ApiError {
+        code: u16,
+        description: String,
+        correlation_id: Option<String>,
+    },
 }

@@ -4,8 +4,8 @@
 //! responses. These structs are used for serialization and deserialization
 //! of JSON data.
 
-use serde::{Deserialize, Serialize};
 use crate::kyb::CompanyInfo;
+use serde::{Deserialize, Serialize};
 
 /// Represents the request to create a new applicant.
 #[derive(Serialize, Debug, Default)]
@@ -58,55 +58,10 @@ pub struct FixedInfo {
 #[derive(Serialize, Deserialize, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Info {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub first_name: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub last_name: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub middle_name: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub legal_name: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub gender: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub dob: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub place_of_birth: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub country_of_birth: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub state_of_birth: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub country: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub nationality: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub addresses: Option<Vec<Address>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub tin: Option<String>,
+    /// The company's information.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub company_info: Option<CompanyInfo>,
 }
-
-#[derive(Serialize, Deserialize, Debug, Default)]
-#[serde(rename_all = "camelCase")]
-pub struct Address {
-    pub country: String,
-    pub post_code: String,
-    pub town: String,
-    pub street: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub sub_street: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub state: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub building_name: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub flat_number: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub building_number: Option<String>,
-}
-
 
 /// Represents a Sumsub applicant.
 #[derive(Deserialize, Debug)]

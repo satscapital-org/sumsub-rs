@@ -2,7 +2,53 @@
 
 //! This module will contain data structures for miscellaneous endpoints.
 
+use crate::client::SumsubClient;
+use crate::error::SumsubError;
+use reqwest::Method;
 use serde::Deserialize;
+
+pub struct Misc<'a> {
+    client: &'a SumsubClient,
+}
+
+impl<'a> Misc<'a> {
+    #[must_use]
+    pub const fn new(client: &'a SumsubClient) -> Self {
+        Self { client }
+    }
+
+    /// Gets audit trail events.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/audit-trail-events)
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
+    pub async fn get_audit_trail_events(&self) -> Result<Vec<AuditTrailEvent>, SumsubError> {
+        let path = "/resources/auditTrailEvents/";
+        let response = self
+            .client
+            .send_request(Method::GET, path, None::<()>)
+            .await?;
+        response.json().await.map_err(SumsubError::from)
+    }
+
+    /// Gets the API health status.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/review-api-health)
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
+    pub async fn get_api_health_status(&self) -> Result<ApiHealthStatus, SumsubError> {
+        let path = "/resources/status/api";
+        let response = self
+            .client
+            .send_request(Method::GET, path, None::<()>)
+            .await?;
+        response.json().await.map_err(SumsubError::from)
+    }
+}
 
 /// Represents an audit trail event.
 #[derive(Deserialize, Debug)]
@@ -29,59 +75,9 @@ pub struct AuditTrailEvent {
     pub description: Option<String>,
 }
 
-use serde::Serialize;
-use crate::actions::RequiredIdDocs;
-
 /// Represents the health status of the API.
 #[derive(Deserialize, Debug)]
 pub struct ApiHealthStatus {
-    pub status: String,
-}
-
-#[derive(Serialize, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct GenerateAccessTokenRequest<'a> {
-    pub level_name: &'a str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub external_user_id: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub ttl_in_secs: Option<u64>,
-}
-
-#[derive(Serialize, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct GenerateWebsdkLinkRequest<'a> {
-    pub level_name: &'a str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub external_user_id: Option<&'a str>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub ttl_in_secs: Option<u64>,
-}
-
-#[derive(Deserialize, Debug)]
-pub struct GenerateWebsdkLinkResponse {
-    pub url: String,
-}
-
-#[derive(Deserialize, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct NewApplicantAccessTokenResponse {
-    pub token: String,
-    pub user_id: String,
-}
-
-#[derive(Serialize, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct SendVerificationMessageRequest<'a> {
-    pub lang: &'a str,
-}
-
-
-#[derive(Deserialize, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct AvailableLevel {
-    pub name: String,
-    pub title: String,
-    pub review_strategy: String,
-    pub required_id_docs: RequiredIdDocs,
+    // This endpoint returns an empty body on success, so this struct is empty.
+    // The success of the call is determined by the HTTP status code.
 }

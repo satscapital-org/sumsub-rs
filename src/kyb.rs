@@ -2,7 +2,143 @@
 
 //! This module will contain the data structures for business verification (KYB).
 
+use crate::client::SumsubClient;
+use crate::error::SumsubError;
+use crate::models::FixedInfo;
+use reqwest::Method;
 use serde::{Deserialize, Serialize};
+
+pub struct Kyb<'a> {
+    client: &'a SumsubClient,
+}
+
+impl<'a> Kyb<'a> {
+    #[must_use]
+    pub const fn new(client: &'a SumsubClient) -> Self {
+        Self { client }
+    }
+
+    /// Links a beneficiary to a company.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/link-beneficiary-to-company-kyb-20)
+    ///
+    /// # Arguments
+    ///
+    /// * `applicant_id` - The ID of the company applicant.
+    /// * `request` - The request to link a beneficiary.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails.
+    pub async fn link_beneficiary(
+        &self,
+        applicant_id: &str,
+        request: LinkBeneficiaryRequest,
+    ) -> Result<(), SumsubError> {
+        let path =
+            format!("/resources/applicants/{applicant_id}/fixedInfo/companyInfo/beneficiaries");
+        self.client
+            .send_request(Method::POST, &path, Some(request))
+            .await?;
+        Ok(())
+    }
+
+    /// Unlinks a beneficiary from a company.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/unlink-beneficiary-from-company-kyb-20)
+    ///
+    /// # Arguments
+    ///
+    /// * `applicant_id` - The ID of the company applicant.
+    /// * `beneficiary_id` - The ID of the beneficiary to unlink.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails.
+    pub async fn unlink_beneficiary(
+        &self,
+        applicant_id: &str,
+        beneficiary_id: &str,
+    ) -> Result<(), SumsubError> {
+        let path = format!("/resources/applicants/{applicant_id}/fixedInfo/companyInfo/beneficiaries/{beneficiary_id}");
+        self.client
+            .send_request(Method::DELETE, &path, None::<()>)
+            .await?;
+        Ok(())
+    }
+
+    /// Changes the extracted company data.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/change-extracted-company-data)
+    ///
+    /// # Arguments
+    ///
+    /// * `applicant_id` - The ID of the company applicant.
+    /// * `company_info` - The company data to update.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
+    pub async fn change_extracted_company_data(
+        &self,
+        applicant_id: &str,
+        company_info: CompanyInfo,
+    ) -> Result<CompanyInfo, SumsubError> {
+        let path = format!("/resources/applicants/{applicant_id}/info/companyInfo");
+        let response = self
+            .client
+            .send_request(Method::PATCH, &path, Some(company_info))
+            .await?;
+        response.json().await.map_err(SumsubError::from)
+    }
+
+    /// Changes the provided company data.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/change-provided-info-fixedinfo)
+    ///
+    /// # Arguments
+    ///
+    /// * `applicant_id` - The ID of the company applicant.
+    /// * `fixed_info` - The company data to update.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails.
+    pub async fn change_provided_company_data(
+        &self,
+        applicant_id: &str,
+        fixed_info: FixedInfo,
+    ) -> Result<(), SumsubError> {
+        let path = format!("/resources/applicants/{applicant_id}/fixedInfo");
+        self.client
+            .send_request(Method::PATCH, &path, Some(fixed_info))
+            .await?;
+        Ok(())
+    }
+
+    /// Gets additional company check data.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/get-additional-company-check-data)
+    ///
+    /// # Arguments
+    ///
+    /// * `applicant_id` - The ID of the company applicant.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
+    pub async fn get_additional_company_check_data(
+        &self,
+        applicant_id: &str,
+    ) -> Result<GetAdditionalCompanyCheckDataResponse, SumsubError> {
+        let path = format!("/resources/checks/latest?type=COMPANY&applicantId={applicant_id}");
+        let response = self
+            .client
+            .send_request(Method::GET, &path, None::<()>)
+            .await?;
+        response.json().await.map_err(SumsubError::from)
+    }
+}
 
 /// Represents the information about a company.
 #[derive(Serialize, Deserialize, Debug, Default)]

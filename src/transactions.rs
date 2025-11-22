@@ -2,8 +2,204 @@
 
 //! This module will contain the data structures for transaction monitoring.
 
+use crate::client::SumsubClient;
+use crate::error::SumsubError;
+use reqwest::Method;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+
+#[derive(serde::Deserialize)]
+struct TransactionList {
+    list: Vec<SubmitTransactionResponse>,
+}
+
+pub struct Transactions<'a> {
+    client: &'a SumsubClient,
+}
+
+impl<'a> Transactions<'a> {
+    #[must_use]
+    pub const fn new(client: &'a SumsubClient) -> Self {
+        Self { client }
+    }
+
+    /// Submits a transaction for an existing applicant.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/submit-transaction-for-existing-applicant)
+    ///
+    /// # Arguments
+    ///
+    /// * `applicant_id` - The ID of the applicant to submit the transaction for.
+    /// * `request` - The transaction to submit.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
+    pub async fn submit(
+        &self,
+        applicant_id: &str,
+        request: SubmitTransactionRequest,
+    ) -> Result<SubmitTransactionResponse, SumsubError> {
+        let path = format!("/resources/applicants/{applicant_id}/kyt/txns/-/data");
+        let response = self
+            .client
+            .send_request(Method::POST, &path, Some(request))
+            .await?;
+        response.json().await.map_err(SumsubError::from)
+    }
+
+    /// Submits a transaction for a non-existing applicant.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/submit-transaction-for-non-existing-applicant)
+    ///
+    /// # Arguments
+    ///
+    /// * `request` - The transaction to submit.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
+    pub async fn submit_for_non_existing_applicant(
+        &self,
+        request: SubmitTransactionRequest,
+    ) -> Result<SubmitTransactionResponse, SumsubError> {
+        let path = "/resources/applicants/-/kyt/txns/-/data";
+        let response = self
+            .client
+            .send_request(Method::POST, path, Some(request))
+            .await?;
+        response.json().await.map_err(SumsubError::from)
+    }
+
+    /// Deletes a transaction.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/delete-transaction)
+    ///
+    /// # Arguments
+    ///
+    /// * `txn_id` - The ID of the transaction to delete.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
+    pub async fn delete(&self, txn_id: &str) -> Result<DeleteTransactionResponse, SumsubError> {
+        let path = format!("/resources/kyt/txns/{txn_id}");
+        let response = self
+            .client
+            .send_request(Method::DELETE, &path, None::<()>)
+            .await?;
+        response.json().await.map_err(SumsubError::from)
+    }
+
+    /// Imports transactions in bulk.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/bulk-transaction-import)
+    ///
+    /// # Arguments
+    ///
+    /// * `requests` - A vector of transactions to import.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
+    pub async fn bulk_import(
+        &self,
+        requests: Vec<BulkTransactionImportRequest>,
+    ) -> Result<BulkTransactionImportResponse, SumsubError> {
+        // Note: This method requires special handling for ndjson body and signing
+        // We might need to expose a lower-level method in SumsubClient or duplicate logic here.
+        // For now, let's assume SumsubClient can handle it or we refactor SumsubClient to be more flexible.
+        // Actually, the original implementation had custom logic for this.
+        // I should probably move that custom logic here, but I need access to `sign_request` and `http_client`.
+        // Since `sign_request` is private in `client.rs` (I didn't make it pub), I can't use it.
+        // I should update `client.rs` to make `sign_request` pub(crate) or expose a `send_request_raw` method.
+        // Or I can just use `send_request` if I can format the body correctly.
+        // But `send_request` assumes JSON body and sets Content-Type to application/json.
+        // Bulk import uses application/x-ndjson.
+
+        // I will implement a `send_request_ndjson` in `SumsubClient` later.
+        // For now, I'll leave a TODO or try to implement it if I can access fields.
+        // I can't access fields of SumsubClient.
+
+        // I will add `send_request_ndjson` to `SumsubClient` in `client.rs` later.
+        // For now, I will comment this out or return an error.
+        // Actually, I'll just implement it assuming `send_request_ndjson` exists, and then add it to `client.rs`.
+
+        let path = "/resources/kyt/misc/txns/import";
+        let response = self.client.send_request_ndjson(path, requests).await?;
+        response.json().await.map_err(SumsubError::from)
+    }
+
+    /// Gets transaction data.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/get-transaction-data)
+    ///
+    /// # Arguments
+    ///
+    /// * `txn_id` - The ID of the transaction to get.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
+    pub async fn get_data(&self, txn_id: &str) -> Result<SubmitTransactionResponse, SumsubError> {
+        let path = format!("/resources/kyt/txns/{txn_id}");
+        let response = self
+            .client
+            .send_request(Method::GET, &path, None::<()>)
+            .await?;
+        response.json().await.map_err(SumsubError::from)
+    }
+
+    /// Gets all transactions for an applicant.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/get-all-transactions-for-applicant)
+    ///
+    /// # Arguments
+    ///
+    /// * `applicant_id` - The ID of the applicant.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
+    pub async fn get_all_for_applicant(
+        &self,
+        applicant_id: &str,
+    ) -> Result<Vec<SubmitTransactionResponse>, SumsubError> {
+        let path = format!("/resources/kyt/txns?applicantId={applicant_id}");
+        let response = self
+            .client
+            .send_request(Method::GET, &path, None::<()>)
+            .await?;
+
+        let list: TransactionList = response.json().await.map_err(SumsubError::from)?;
+        Ok(list.list)
+    }
+
+    /// Sets the block status for a transaction.
+    ///
+    /// [Sumsub API reference](https://docs.sumsub.com/reference/set-transaction-block)
+    ///
+    /// # Arguments
+    ///
+    /// * `txn_id` - The ID of the transaction.
+    /// * `request` - The request to set the block status.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the API request fails or the response cannot be parsed.
+    pub async fn set_block(
+        &self,
+        txn_id: &str,
+        request: SetTransactionBlockRequest,
+    ) -> Result<SubmitTransactionResponse, SumsubError> {
+        let path = format!("/resources/kyt/txns/{txn_id}/block");
+        let response = self
+            .client
+            .send_request(Method::POST, &path, Some(request))
+            .await?;
+        response.json().await.map_err(SumsubError::from)
+    }
+}
 
 /// Represents the request to submit a new transaction.
 #[derive(Serialize, Deserialize, Debug, Default)]
@@ -284,84 +480,10 @@ pub struct BulkTransactionImportResponse {
     pub created_cnt: u32,
 }
 
-pub enum TransactionReviewAction {
-    Approve,
-    Reject,
-}
-
-impl ToString for TransactionReviewAction {
-    fn to_string(&self) -> String {
-        match self {
-            TransactionReviewAction::Approve => "approve".to_string(),
-            TransactionReviewAction::Reject => "reject".to_string(),
-        }
-    }
-}
-
+/// Represents a request to set the block status of a transaction.
 #[derive(Serialize, Debug)]
 #[serde(rename_all = "camelCase")]
-pub struct ReviewTransactionRequest<'a> {
-    pub review: ReviewTransactionDetails<'a>,
-}
-
-#[derive(Serialize, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct ReviewTransactionDetails<'a> {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub moderation_comment: Option<&'a str>,
-}
-
-#[derive(Deserialize, Debug)]
-pub struct FindTransactionsResponse {
-    pub list: TransactionItems,
-}
-
-#[derive(Deserialize, Debug)]
-pub struct TransactionItems {
-    pub items: Vec<SubmitTransactionResponse>,
-}
-
-#[derive(Deserialize, Debug)]
-pub struct AvailableCurrenciesResponse {
-    pub currencies: Vec<String>,
-}
-
-#[derive(Serialize, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct AddTransactionTagsRequest<'a> {
-    pub tags: Vec<&'a str>,
-}
-
-#[derive(Deserialize, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct GetTransactionTagsResponse {
-    pub tags: Vec<String>,
-}
-
-#[derive(Serialize, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct RemoveTransactionTagsRequest<'a> {
-    pub tags: Vec<&'a str>,
-}
-
-#[derive(Deserialize, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct TransactionNote {
-    pub id: String,
-    pub created_at: String,
-    pub txn_id: String,
-    pub agent: crate::applicants::Agent,
-    pub note: String,
-}
-
-#[derive(Serialize, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct AddTransactionNoteRequest<'a> {
-    pub note: &'a str,
-}
-
-#[derive(Serialize, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct EditTransactionNoteRequest<'a> {
-    pub note: &'a str,
+pub struct SetTransactionBlockRequest {
+    pub reason: String,
+    pub control: String,
 }
