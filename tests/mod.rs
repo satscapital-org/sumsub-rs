@@ -1,0 +1,9 @@
+mod actions_tests;
+mod applicants_tests;
+mod client_tests;
+mod error_tests;
+mod kyb_tests;
+mod misc_tests;
+mod models_tests;
+mod transactions_tests;
+mod travel_rule_tests;
