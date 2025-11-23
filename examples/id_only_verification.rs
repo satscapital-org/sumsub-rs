@@ -21,10 +21,10 @@
 //!
 //! The example will automatically load environment variables from `.env` file.
 
-use sumsub_api::client::SumsubClient;
-use sumsub_api::models::{CreateApplicantRequest, FixedInfo};
 use std::env;
 use std::fs;
+use sumsub_api::client::SumsubClient;
+use sumsub_api::models::{CreateApplicantRequest, FixedInfo};
 use uuid::Uuid;
 
 #[tokio::main]
@@ -35,7 +35,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .or_else(|_| dotenvy::from_filename(".env"))
         .or_else(|_| dotenvy::dotenv())
         .ok();
-    
+
     // Read environment variables
     let app_token = env::var("SUMSUB_APP_TOKEN")
         .expect("SUMSUB_APP_TOKEN environment variable not set. Please set it in .env file or as an environment variable.");
@@ -51,16 +51,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Step 1: Create an applicant with "id-only" verification level
     println!("\nStep 1: Creating applicant with 'id-only' verification level...");
-    
+
     // Prepare applicant information
     let fixed_info = FixedInfo {
         first_name: Some("Freya".to_string()),
         last_name: Some("Krause".to_string()),
         dob: Some("1982-03-24".to_string()), // Convert DD.MM.YYYY to YYYY-MM-DD
-        country: Some("DEU".to_string()), // Germany
+        country: Some("DEU".to_string()),    // Germany
         ..Default::default()
     };
-    
+
     let create_request = CreateApplicantRequest {
         external_user_id: external_user_id.clone(),
         phone: Some("+12225551212".to_string()),
@@ -83,14 +83,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let image_path = "tests/fixtures/29346237-germany-passport.jpg";
     let image_data = fs::read(image_path)
         .map_err(|e| format!("Failed to read image file '{}': {}", image_path, e))?;
-    
+
     println!("✓ Image file read successfully!");
     println!("  File: {}", image_path);
     println!("  Size: {} bytes", image_data.len());
 
     // Step 3: Upload the document with additional metadata
     println!("\nStep 3: Uploading passport document with metadata...");
-    
+
     // Prepare document metadata
     // Note: Alias name and issue date are required fields
     let document_metadata = serde_json::json!({
@@ -104,7 +104,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         "dob": "1982-03-24", // Convert DD.MM.YYYY to YYYY-MM-DD
         "aliasName": "Krause, Freya" // Alias name - required field
     });
-    
+
     let upload_result = client
         .applicants()
         .add_id_document(
@@ -123,18 +123,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Step 4: Check applicant status
     // Note: For "id-only" level, we don't create actions - the verification happens automatically
     println!("\nStep 4: Checking applicant verification status...");
-    
+
     // Wait a moment for processing
     tokio::time::sleep(tokio::time::Duration::from_secs(2)).await;
-    
-    let updated_applicant = client
-        .applicants()
-        .get_data(&applicant.id)
-        .await?;
+
+    let updated_applicant = client.applicants().get_data(&applicant.id).await?;
 
     println!("✓ Applicant status retrieved!");
     println!("  Applicant ID: {}", updated_applicant.id);
-    println!("  Review Status: {}", updated_applicant.review.review_status);
+    println!(
+        "  Review Status: {}",
+        updated_applicant.review.review_status
+    );
 
     // Step 5: Display final verification status
     println!("\n=== Verification Summary ===");
@@ -150,4 +150,3 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     Ok(())
 }
-

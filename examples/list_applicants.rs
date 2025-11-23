@@ -20,8 +20,8 @@
 //!
 //! The example will automatically load environment variables from `.env` file.
 
-use sumsub_api::client::SumsubClient;
 use std::env;
+use sumsub_api::client::SumsubClient;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -31,7 +31,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .or_else(|_| dotenvy::from_filename(".env"))
         .or_else(|_| dotenvy::dotenv())
         .ok();
-    
+
     // Read environment variables
     let app_token = env::var("SUMSUB_APP_TOKEN")
         .expect("SUMSUB_APP_TOKEN environment variable not set. Please set it in .env file or as an environment variable.");
@@ -44,15 +44,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Step 1: List applicants with pagination
     println!("\nStep 1: Fetching list of applicants...");
     println!("Fetching first 20 applicants...");
-    
-    let applicant_list = client
-        .applicants()
-        .list(Some(20), Some(0))
-        .await?;
+
+    let applicant_list = client.applicants().list(Some(20), Some(0)).await?;
 
     println!("✓ Applicants retrieved successfully!");
     println!("\n=== Summary ===");
-    println!("Applicants in this page: {}", applicant_list.list.items.len());
+    println!(
+        "Applicants in this page: {}",
+        applicant_list.list.items.len()
+    );
 
     // Step 2: Display applicant details
     if applicant_list.list.items.is_empty() {
@@ -79,15 +79,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if applicant_list.list.items.len() >= 20 {
         println!("\n=== Pagination Example ===");
         println!("Fetching next page (offset 20, limit 10)...");
-        
-        let next_page = client
-            .applicants()
-            .list(Some(10), Some(20))
-            .await?;
-        
+
+        let next_page = client.applicants().list(Some(10), Some(20)).await?;
+
         println!("✓ Next page retrieved!");
         println!("Applicants in this page: {}", next_page.list.items.len());
-        
+
         if !next_page.list.items.is_empty() {
             println!("\nFirst applicant from next page:");
             let applicant = &next_page.list.items[0];
@@ -101,4 +98,3 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     Ok(())
 }
-
