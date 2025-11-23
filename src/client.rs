@@ -169,7 +169,7 @@ impl SumsubClient {
 
     /// Get the HTTP client (for internal use in multipart requests).
     #[doc(hidden)]
-    pub(crate) fn http_client(&self) -> &reqwest::Client {
+    pub(crate) const fn http_client(&self) -> &reqwest::Client {
         &self.http_client
     }
 
@@ -311,8 +311,8 @@ impl SumsubClient {
     ///
     /// Returns an error indicating this method needs to be refactored.
     #[doc(hidden)]
-    #[allow(dead_code)]
-    pub(crate) async fn send_request_multipart(
+    #[allow(dead_code, clippy::unused_self)]
+    pub(crate) fn send_request_multipart(
         &self,
         _method: Method,
         _path: &str,

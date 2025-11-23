@@ -9,6 +9,15 @@ use sha2::Sha256;
 
 type HmacSha256 = Hmac<Sha256>;
 
+// Error response structure for parsing Sumsub API errors
+#[derive(serde::Deserialize)]
+struct ErrorResponse {
+    code: u16,
+    description: String,
+    #[serde(rename = "correlationId")]
+    correlation_id: Option<String>,
+}
+
 pub struct Applicants<'a> {
     client: &'a SumsubClient,
 }
@@ -86,10 +95,10 @@ impl<'a> Applicants<'a> {
         let mut query_params = Vec::new();
 
         if let Some(limit) = limit {
-            query_params.push(format!("limit={}", limit));
+            query_params.push(format!("limit={limit}"));
         }
         if let Some(offset) = offset {
-            query_params.push(format!("offset={}", offset));
+            query_params.push(format!("offset={offset}"));
         }
 
         if !query_params.is_empty() {
@@ -111,7 +120,7 @@ impl<'a> Applicants<'a> {
     /// # Arguments
     ///
     /// * `applicant_id` - The ID of the applicant.
-    /// * `document_type` - The type of document (e.g., "PASSPORT", "ID_CARD", "DRIVERS").
+    /// * `document_type` - The type of document (e.g., "PASSPORT", `ID_CARD`, "DRIVERS").
     /// * `country` - The 3-letter ISO country code (e.g., "DEU", "USA").
     /// * `file_content` - The document file content as bytes.
     /// * `file_name` - The name of the file (e.g., "passport.jpg").
@@ -120,6 +129,10 @@ impl<'a> Applicants<'a> {
     /// # Errors
     ///
     /// Returns an error if the API request fails or the response cannot be parsed.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the system time is before the UNIX epoch.
     pub async fn add_id_document(
         &self,
         applicant_id: &str,
@@ -178,18 +191,17 @@ impl<'a> Applicants<'a> {
         let mut body_for_signing = Vec::new();
 
         // First part: metadata JSON
-        body_for_signing.extend_from_slice(format!("--{}\r\n", boundary).as_bytes());
+        body_for_signing.extend_from_slice(format!("--{boundary}\r\n").as_bytes());
         body_for_signing
             .extend_from_slice(b"Content-Disposition: form-data; name=\"metadata\"\r\n\r\n");
         body_for_signing.extend_from_slice(metadata_str.as_bytes());
         body_for_signing.extend_from_slice(b"\r\n");
 
         // Second part: content file
-        body_for_signing.extend_from_slice(format!("--{}\r\n", boundary).as_bytes());
+        body_for_signing.extend_from_slice(format!("--{boundary}\r\n").as_bytes());
         body_for_signing.extend_from_slice(
             format!(
-                "Content-Disposition: form-data; name=\"content\"; filename=\"{}\"\r\n",
-                file_name
+                "Content-Disposition: form-data; name=\"content\"; filename=\"{file_name}\"\r\n"
             )
             .as_bytes(),
         );
@@ -198,7 +210,7 @@ impl<'a> Applicants<'a> {
         body_for_signing.extend_from_slice(b"\r\n");
 
         // Closing boundary
-        body_for_signing.extend_from_slice(format!("--{}--\r\n", boundary).as_bytes());
+        body_for_signing.extend_from_slice(format!("--{boundary}--\r\n").as_bytes());
 
         // Sign the request with the body bytes
         // Note: Sumsub expects the raw bytes, not UTF-8 string
@@ -227,15 +239,6 @@ impl<'a> Applicants<'a> {
         if !response.status().is_success() {
             let status_code = response.status().as_u16();
             let text = response.text().await.map_err(SumsubError::from)?;
-
-            // Try to parse as Sumsub error response
-            #[derive(serde::Deserialize)]
-            struct ErrorResponse {
-                code: u16,
-                description: String,
-                #[serde(rename = "correlationId")]
-                correlation_id: Option<String>,
-            }
 
             if let Ok(api_error) = serde_json::from_str::<ErrorResponse>(&text) {
                 return Err(SumsubError::ApiError {
