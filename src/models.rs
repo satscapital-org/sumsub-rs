@@ -97,3 +97,19 @@ pub struct Review {
     /// The review status of the applicant (e.g., "completed", "pending").
     pub review_status: String,
 }
+
+/// Represents the items wrapper in the applicants list response.
+#[derive(Deserialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ApplicantListItems {
+    /// The list of applicants.
+    pub items: Vec<Applicant>,
+}
+
+/// Represents a list of applicants returned from the API.
+#[derive(Deserialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ApplicantList {
+    /// The list wrapper containing items.
+    pub list: ApplicantListItems,
+}

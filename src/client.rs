@@ -149,6 +149,30 @@ impl SumsubClient {
         crate::misc::Misc::new(self)
     }
 
+    /// Get the app token (for internal use in multipart requests).
+    #[doc(hidden)]
+    pub(crate) fn app_token(&self) -> &str {
+        &self.app_token
+    }
+
+    /// Get the secret key (for internal use in multipart requests).
+    #[doc(hidden)]
+    pub(crate) fn secret_key(&self) -> &str {
+        &self.secret_key
+    }
+
+    /// Get the base URL (for internal use in multipart requests).
+    #[doc(hidden)]
+    pub(crate) fn base_url(&self) -> &str {
+        &self.base_url
+    }
+
+    /// Get the HTTP client (for internal use in multipart requests).
+    #[doc(hidden)]
+    pub(crate) fn http_client(&self) -> &reqwest::Client {
+        &self.http_client
+    }
+
     /// Sends a request to the Sumsub API.
     ///
     /// This is a private helper function that handles the common logic for
@@ -269,5 +293,36 @@ impl SumsubClient {
         }
 
         Ok(response)
+    }
+
+    /// Sends a multipart request to the Sumsub API.
+    ///
+    /// Note: This method is not fully implemented due to limitations with reqwest's multipart Form.
+    /// The form is consumed when extracting body bytes for signing, making it difficult to reuse.
+    /// For document uploads, use `applicants().add_id_document()` which handles this internally.
+    ///
+    /// # Arguments
+    ///
+    /// * `method` - The HTTP method (typically POST for uploads).
+    /// * `path` - The API path.
+    /// * `form` - The multipart form data.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error indicating this method needs to be refactored.
+    #[doc(hidden)]
+    #[allow(dead_code)]
+    pub(crate) async fn send_request_multipart(
+        &self,
+        _method: Method,
+        _path: &str,
+        _form: reqwest::multipart::Form,
+    ) -> Result<reqwest::Response, SumsubError> {
+        // This method is not fully implemented. Use add_id_document() instead.
+        Err(SumsubError::ApiError {
+            code: 500,
+            description: "send_request_multipart is not fully implemented. Use applicants().add_id_document() for document uploads.".to_string(),
+            correlation_id: None,
+        })
     }
 }
